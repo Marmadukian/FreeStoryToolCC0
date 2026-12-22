@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Story Page Builder</title>
+  <style>
+    :root {
+      --pixel-max-w: 412px;
+      --bg: #141622;
+      --surface: #1f2336;
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f3f5ff;
+      --danger: #e74c3c;
+      --accent: #ffd166;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px 16px 48px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .toolbar {
+      width: 100%;
+      max-width: var(--pixel-max-w);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar button {
+      flex: 1;
+      min-width: 100px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toolbar button:hover {
+      background: #2b304a;
+    }
+
+    #widget-list {
+      width: 100%;
+      max-width: var(--pixel-max-w);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .widget-box {
+      position: relative;
+      width: 100%;
+      max-width: var(--pixel-max-w);
+      background: transparent;
+      border: none;
+      padding: 22px 0 4px;
+    }
+
+    .delete-btn {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      width: 26px;
+      height: 22px;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+    }
+
+    .delete-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .pixel-img {
+      image-rendering: pixelated;
+      max-width: var(--pixel-max-w);
+      height: auto;
+      display: block;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .controls-row input[type="number"] {
+      width: 68px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0e1019;
+      color: var(--text);
+    }
+
+    .controls-row button {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .w-textarea {
+      width: 100%;
+      max-width: var(--pixel-max-w);
+      min-height: 76px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      resize: both; /* draggable up to max-width */
+    }
+
+    /* Dialogue layout (left / right toggle) */
+    .dialogue-wrap {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      width: 100%;
+      max-width: var(--pixel-max-w);
+    }
+
+    .dialogue-wrap.side-right {
+      flex-direction: row-reverse;
+    }
+
+    .dialogue-portrait {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .dialogue-wrap .w-textarea {
+      flex: 1;
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    /* Bottom export bar (title required after doing the work) */
+    .export-bar {
+      width: 100%;
+      max-width: var(--pixel-max-w);
+      margin-top: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+
+    .export-bar input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0e1019;
+      color: var(--text);
+      font: inherit;
+    }
+
+    .export-bar button {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #1a1d2b;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  
+  <div class="toolbar">
+    <button type="button" onclick="addWidget('image')">+ Image</button>
+    <button type="button" onclick="addWidget('textbox')">+ Text Box</button>
+    <button type="button" onclick="addWidget('dialogue')">+ Dialogue</button>
+  </div>
+
+  <main id="widget-list"></main>
+
+  <footer class="export-bar">
+    <input id="page-title" type="text" placeholder="Name this page (required)..." />
+    <button type="button" onclick="exportPage()">Export</button>
+  </footer>
+
+  <template id="tpl-image">
+    <div class="controls-row">
+      <input type="file" accept="image/*" class="img-picker" />
+      <label>Scale: <input type="number" class="scale-input" value="1" step="0.5" min="0.25" /></label>
+      <button type="button" class="scale-ok">OK</button>
+    </div>
+    <img class="pixel-img" alt="Selected image" />
+  </template>
+
+  <template id="tpl-textbox">
+    <textarea class="w-textarea" placeholder="Type here (returns allowed, drag corner up to Pixel 11 width)..."></textarea>
+  </template>
+
+  <template id="tpl-dialogue">
+    <div class="controls-row">
+      <button type="button" class="side-toggle">Image: Left ⇄</button>
+      <input type="file" accept="image/*" class="img-picker" />
+      <label>Scale: <input type="number" class="scale-input" value="1" step="0.5" min="0.25" /></label>
+      <button type="button" class="scale-ok">OK</button>
+    </div>
+    <div class="dialogue-wrap">
+      <div class="dialogue-portrait">
+        <img class="pixel-img" alt="Portrait" />
+      </div>
+      <textarea class="w-textarea" placeholder="Dialogue line..."></textarea>
+    </div>
+  </template>
+
+  <script>
+    const PIXEL_MAX_WIDTH = 412;
+
+    function addWidget(type) {
+      const list = document.getElementById("widget-list");
+      const tpl = document.getElementById(`tpl-${type}`);
+      if (!tpl) return;
+
+      // Invisible base wrapper + top-right red delete bucket
+      const box = document.createElement("div");
+      box.className = "widget-box";
+      box.dataset.widgetType = type;
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "delete-btn";
+      delBtn.title = "Delete widget";
+      delBtn.textContent = "🗑";
+      delBtn.onclick = () => box.remove();
+
+      const body = document.createElement("div");
+      body.className = "widget-body";
+      body.appendChild(tpl.content.cloneNode(true));
+
+      box.appendChild(delBtn);
+      box.appendChild(body);
+      list.appendChild(box);
+      initWidget(box, type);
+    }
+
+    function initWidget(box, type) {
+      const fileInput = box.querySelector(".img-picker");
+      const img = box.querySelector(".pixel-img");
+      const scaleInput = box.querySelector(".scale-input");
+      const okBtn = box.querySelector(".scale-ok");
+
+      // Local image loader (FileReader works cleanly on file:// with zero CORS)
+      if (fileInput && img) {
+        fileInput.addEventListener("change", (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          img.dataset.filename = file.name;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            img.onload = () => {
+              img.dataset.natW = img.naturalWidth;
+              img.dataset.natH = img.naturalHeight;
+              applyScale(img, scaleInput ? Number(scaleInput.value) : 1);
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      if (okBtn && scaleInput && img) {
+        okBtn.addEventListener("click", () => {
+          const scale = Math.max(0.25, Number(scaleInput.value) || 1);
+          scaleInput.value = scale;
+          applyScale(img, scale);
+        });
+      }
+
+      if (type === "dialogue") {
+        const toggleBtn = box.querySelector(".side-toggle");
+        const wrap = box.querySelector(".dialogue-wrap");
+        if (toggleBtn && wrap) {
+          toggleBtn.addEventListener("click", () => {
+            const isRight = wrap.classList.toggle("side-right");
+            toggleBtn.textContent = isRight ? "Image: Right ⇄" : "Image: Left ⇄";
+          });
+        }
+      }
+    }
+
+    function applyScale(img, scale) {
+      const natW = Number(img.dataset.natW || img.naturalWidth || 0);
+      if (!natW) return;
+      const targetW = Math.min(Math.round(natW * scale), PIXEL_MAX_WIDTH);
+      img.style.width = `${targetW}px`;
+      img.style.height = "auto";
+    }
+
+    function exportPage() {
+      const titleInput = document.getElementById("page-title");
+      const rawTitle = titleInput.value.trim();
+      if (!rawTitle) {
+        alert("Please name this page at the bottom before exporting.");
+        titleInput.focus();
+        return;
+      }
+
+      const safeName = rawTitle.toLowerCase().replace(/[^a-z0-9_-]+/g, "_");
+      const boxes = document.querySelectorAll("#widget-list .widget-box");
+      const items = [];
+
+      boxes.forEach((box, order) => {
+        const type = box.dataset.widgetType;
+        if (type === "image") {
+          const img = box.querySelector(".pixel-img");
+          const scale = Number(box.querySelector(".scale-input")?.value || 1);
+          items.push({
+            order,
+            type,
+            image: img?.dataset.filename || "",
+            scale,
+            widthPx: img ? Math.min(Math.round(Number(img.dataset.natW || 0) * scale), PIXEL_MAX_WIDTH) : 0
+          });
+        } else if (type === "textbox") {
+          const ta = box.querySelector(".w-textarea");
+          items.push({
+            order,
+            type,
+            text: ta?.value || "",
+            widthPx: Math.min(Math.round(ta?.offsetWidth || PIXEL_MAX_WIDTH), PIXEL_MAX_WIDTH)
+          });
+        } else if (type === "dialogue") {
+          const wrap = box.querySelector(".dialogue-wrap");
+          const img = box.querySelector(".pixel-img");
+          const ta = box.querySelector(".w-textarea");
+          items.push({
+            order,
+            type,
+            side: wrap?.classList.contains("side-right") ? "right" : "left",
+            image: img?.dataset.filename || "",
+            scale: Number(box.querySelector(".scale-input")?.value || 1),
+            text: ta?.value || ""
+          });
+        }
+      });
+
+      const payload = {
+        title: rawTitle,
+        maxWidthPx: PIXEL_MAX_WIDTH,
+        widgets: items
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${safeName}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
